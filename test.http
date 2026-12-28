@@ -1,0 +1,60 @@
+@base = http://localhost:4004/odata/v4/exceptions
+
+### 1. No login: expect 401
+GET {{base}}/Exceptions
+
+### 2. Victor tries to create: expect 403
+POST {{base}}/Exceptions
+Authorization: Basic victor:x
+Content-Type: application/json
+
+{ "sourceId": "TEST-1", "purchaseOrder": "4500000123", "poAmount": 1000, "invoiceAmount": 1150 }
+
+### 3. Ivy sends a 15% mismatch: expect 201 and OPEN
+POST {{base}}/Exceptions
+Authorization: Basic ivy:x
+Content-Type: application/json
+
+{ "ID": "11111111-1111-4111-8111-111111111111", "sourceId": "S4-4500000123-10", "purchaseOrder": "4500000123", "supplier_ID": "17300080", "type": "PRICE_VARIANCE", "poAmount": 1000, "invoiceAmount": 1150, "currency": "USD" }
+
+### 4. Ivy sends the same message again: expect 409
+POST {{base}}/Exceptions
+Authorization: Basic ivy:x
+Content-Type: application/json
+
+{ "sourceId": "S4-4500000123-10", "purchaseOrder": "4500000123", "poAmount": 1000, "invoiceAmount": 1150 }
+
+### 5. Ivy sends the $2,000 and $2,030 case: expect 201 and APPROVED
+POST {{base}}/Exceptions
+Authorization: Basic ivy:x
+Content-Type: application/json
+
+{ "sourceId": "S4-4500000124-10", "purchaseOrder": "4500000124", "poAmount": 2000, "invoiceAmount": 2030 }
+
+### 6. Invoice amount missing: expect 400
+POST {{base}}/Exceptions
+Authorization: Basic ivy:x
+Content-Type: application/json
+
+{ "sourceId": "S4-4500000125-10", "purchaseOrder": "4500000125", "poAmount": 1000 }
+
+### 7. Victor tries to approve: expect 403
+POST {{base}}/Exceptions(11111111-1111-4111-8111-111111111111)/approve
+Authorization: Basic victor:x
+Content-Type: application/json
+
+{ "comment": "x" }
+
+### 8. Anna approves: expect 200 and an EVENT line in the terminal
+POST {{base}}/Exceptions(11111111-1111-4111-8111-111111111111)/approve
+Authorization: Basic anna:x
+Content-Type: application/json
+
+{ "comment": "Agreed with supplier" }
+
+### 9. Anna approves again: expect 409
+POST {{base}}/Exceptions(11111111-1111-4111-8111-111111111111)/approve
+Authorization: Basic anna:x
+Content-Type: application/json
+
+{ "comment": "x" }

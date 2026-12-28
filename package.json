@@ -1,0 +1,29 @@
+{
+  "name": "supplier-exception-hub",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "@sap/cds": "^10"
+  },
+  "devDependencies": {
+    "@cap-js/sqlite": "^3.1.3"
+  },
+  "scripts": {
+    "start": "cds-serve"
+  },
+  "private": true,
+  "cds": {
+    "requires": {
+      "auth": {
+        "[development]": {
+          "kind": "mocked",
+          "users": {
+            "ivy":    { "password": "x", "roles": ["Integration"] },
+            "anna":   { "password": "x", "roles": ["Approver"] },
+            "victor": { "password": "x", "roles": ["Viewer"] }
+          }
+        }
+      }
+    }
+  }
+}
