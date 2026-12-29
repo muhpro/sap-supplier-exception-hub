@@ -3,8 +3,9 @@ import cds from '@sap/cds'
 const TOLERANCE_PCT = 2
 
 export default class ExceptionService extends cds.ApplicationService {
-  init() {
+  async init() {
     const { Exceptions } = this.entities
+    const s4 = cds.queued(await cds.connect.to('S4Feedback'))
 
     this.before('CREATE', Exceptions, async req => {
       const { sourceId, poAmount, invoiceAmount } = req.data
@@ -19,6 +20,13 @@ export default class ExceptionService extends cds.ApplicationService {
       req.data.status = Math.abs(pct) <= TOLERANCE_PCT ? 'APPROVED' : 'OPEN'
     })
 
+    const report = ({ ID, purchaseOrder, status }) =>
+      s4.emit('ExceptionDecided', { exceptionId: ID, purchaseOrder, decision: status })
+
+    this.after('CREATE', Exceptions, async (_, req) => {
+      if (req.data.status === 'APPROVED') await report(req.data)
+    })
+
     const decide = decision => async req => {
       const { ID } = req.params.at(-1)
       const changed = await UPDATE(Exceptions)
@@ -27,15 +35,12 @@ export default class ExceptionService extends cds.ApplicationService {
       if (!changed) return req.reject(409, 'Exception not found or already decided')
 
       const row = await SELECT.one.from(Exceptions).where({ ID })
-      await this.emit('ExceptionDecided', {
-        exceptionId: ID, purchaseOrder: row.purchaseOrder, decision
-      })
+      await report(row)
       return row
     }
 
     this.on('approve', Exceptions, decide('APPROVED'))
     this.on('decline', Exceptions, decide('REJECTED'))
-    this.on('ExceptionDecided', msg => console.log('EVENT', msg.data))
 
     return super.init()
   }

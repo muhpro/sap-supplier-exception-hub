@@ -15,32 +15,22 @@
   },
   "private": true,
   "cds": {
-    "requires": {
-      "auth": {
-        "[development]": {
-          "kind": "mocked",
-          "users": {
-            "ivy": {
-              "password": "x",
-              "roles": [
-                "Integration"
-              ]
-            },
-            "anna": {
-              "password": "x",
-              "roles": [
-                "Approver"
-              ]
-            },
-            "victor": {
-              "password": "x",
-              "roles": [
-                "Viewer"
-              ]
-            }
-          }
+  "requires": {
+    "auth": {
+      "[development]": {
+        "kind": "mocked",
+        "users": {
+          "ivy":    { "password": "x", "roles": ["Integration"] },
+          "anna":   { "password": "x", "roles": ["Approver"] },
+          "victor": { "password": "x", "roles": ["Viewer"] }
         }
       }
-    }
+    },
+    "S4Feedback": {
+      "impl": "./srv/s4-feedback.js",
+      "credentials": { "url": "http://localhost:4010/decisions" }
+    },
+    "queue": { "maxAttempts": 40 }
   }
+ }
 }
